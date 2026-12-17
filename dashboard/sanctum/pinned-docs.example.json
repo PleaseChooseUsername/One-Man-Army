@@ -1,0 +1,12 @@
+[
+  {
+    "icon": "🎯",
+    "title": "Quarterly goals",
+    "description": "What the team is working towards.",
+    "tags": ["planning"],
+    "links": [
+      { "label": "Web page", "url": "https://example.com/goals" },
+      { "label": "Workspace file", "path": "projects/goals.md" }
+    ]
+  }
+]

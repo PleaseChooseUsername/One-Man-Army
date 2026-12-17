@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>Mission Control</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/sanctum.css">
+</head>
+<body>
+  <!-- ═══ Auth Overlay (shown when not authenticated) ═══ -->
+  <div id="auth-overlay" class="auth-overlay" role="dialog" aria-modal="true" aria-label="Authentication" style="display:none">
+    <!-- Setup Form -->
+    <div id="auth-setup" class="auth-card" style="display:none">
+      <h1>Mission Control</h1>
+      <p class="subtitle">First-time setup — create your credentials</p>
+      <div id="setup-error" class="auth-error"></div>
+
+      <!-- Step 1: Username/Password -->
+      <div id="setup-step1">
+        <div class="form-group">
+          <label for="setup-token">Setup Token</label>
+          <input type="text" id="setup-token" autocomplete="off" spellcheck="false" aria-describedby="setup-token-help">
+          <p id="setup-token-help" style="color:var(--text-muted);font-size:0.7rem;margin-top:4px">Printed in the server log when the dashboard starts.</p>
+        </div>
+        <div class="form-group">
+          <label for="setup-username">Username</label>
+          <input type="text" id="setup-username" autocomplete="username" spellcheck="false">
+        </div>
+        <div class="form-group">
+          <label for="setup-password">Password</label>
+          <input type="password" id="setup-password" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label for="setup-password-confirm">Confirm Password</label>
+          <input type="password" id="setup-password-confirm" autocomplete="new-password">
+        </div>
+        <button class="btn" id="setup-submit" style="width:100%">Initialize</button>
+      </div>
+
+      <!-- Step 2: TOTP Verification -->
+      <div id="setup-step2" style="display:none">
+        <p style="color:var(--text-secondary);font-size:0.8rem;margin-bottom:var(--spacing-md)">
+          Scan this QR code with your authenticator app, then enter the 6-digit code.
+        </p>
+        <div class="qr-container"><img id="setup-qr" alt="TOTP QR Code"></div>
+        <p style="color:var(--text-muted);font-size:0.7rem;margin-bottom:var(--spacing-md);word-break:break-all">
+          Can't scan it? Enter this key: <code id="setup-secret"></code>
+        </p>
+        <div class="form-group">
+          <label for="setup-totp">Verification Code</label>
+          <input type="text" id="setup-totp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">
+        </div>
+        <button class="btn" id="setup-verify" style="width:100%">Verify &amp; Activate</button>
+      </div>
+    </div>
+
+    <!-- Login Form -->
+    <div id="auth-login" class="auth-card" style="display:none">
+      <h1>Mission Control</h1>
+      <p class="subtitle">Authentication required</p>
+      <div id="login-error" class="auth-error"></div>
+      <div class="form-group">
+        <label for="login-username">Username</label>
+        <input type="text" id="login-username" autocomplete="username" spellcheck="false">
+      </div>
+      <div class="form-group">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" autocomplete="current-password">
+      </div>
+      <div class="form-group">
+        <label for="login-totp">TOTP Code</label>
+        <input type="text" id="login-totp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">
+      </div>
+      <button class="btn" id="login-submit" style="width:100%">Authenticate</button>
+    </div>
+  </div>
+
+  <!-- ═══ Top Bar ═══ -->
+  <header class="topbar" id="topbar" role="banner" style="display:none">
+    <span class="topbar-title">Mission Control</span>
+    <div class="topbar-indicators">
+      <div class="indicator">
+        <span class="indicator-dot" id="ind-gateway" title="Checking the gateway"></span>
+        <span>Gateway</span>
+      </div>
+      <div class="indicator">
+        <span>Sessions:</span>
+        <span class="indicator-value" id="ind-sessions">0</span>
+      </div>
+      <div class="indicator">
+        <span>Spend Today:</span>
+        <span class="indicator-value" id="ind-cost">$0.00</span>
+      </div>
+      <div class="indicator" id="or-credit" style="display:none" title="OpenRouter credit left">
+        <span>OR Credit:</span>
+        <span class="indicator-value" id="ind-or-credit">—</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-small btn-voice" id="btn-voice-call" style="display:none" title="Voice Call" aria-label="Voice Call">🎤 Voice</button>
+      <button class="btn btn-small" id="btn-theme" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+      <button class="btn btn-small btn-red" id="btn-excommunicate" title="Kill all sessions" aria-label="Kill all sessions">✕ Kill All</button>
+      <button class="btn btn-small" id="btn-logout" title="Log out" aria-label="Log out">⏻</button>
+    </div>
+  </header>
+
+  <!-- ═══ Navigation Tabs ═══ -->
+  <nav class="nav-tabs" id="nav-tabs" role="navigation" aria-label="Main navigation" style="display:none">
+    <button class="nav-tab active" data-view="vigil">Overview</button>
+    <button class="nav-tab" data-view="codex">Sprint Board</button>
+    <button class="nav-tab" data-view="ordination">Scheduler</button>
+    <button class="nav-tab" data-view="noosphere">Network</button>
+    <button class="nav-tab" data-view="reliquary">Knowledge Base</button>
+  </nav>
+
+  <!-- ═══ Views ═══ -->
+  <main class="main-content" id="main-content" role="main" style="display:none">
+    <div id="view-vigil" class="view active"></div>
+    <div id="view-codex" class="view"></div>
+    <div id="view-ordination" class="view"></div>
+    <div id="view-noosphere" class="view"></div>
+    <div id="view-reliquary" class="view"></div>
+  </main>
+
+  <!-- ═══ Disconnect Banner ═══ -->
+  <div id="disconnect-banner" class="disconnect-banner" role="alert" aria-live="assertive" style="display:none">
+    <span class="disconnect-banner-text">Connection lost — Reconnecting...</span>
+  </div>
+
+  <!-- ═══ Connection Indicator ═══ -->
+  <div class="connection-status" id="conn-status">● CONNECTED</div>
+
+  <!-- ═══ Keyboard Shortcuts Overlay ═══ -->
+  <div id="shortcuts-overlay" class="shortcuts-overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" style="display:none">
+    <div class="shortcuts-content">
+      <div class="shortcuts-header">
+        <span class="panel-title">Keyboard Shortcuts</span>
+        <button class="btn btn-small" id="shortcuts-close" aria-label="Close shortcuts">✕</button>
+      </div>
+      <div class="shortcuts-grid">
+        <div class="shortcut-section">
+          <h3>Navigation</h3>
+          <div class="shortcut-row"><kbd>1</kbd><span>Overview</span></div>
+          <div class="shortcut-row"><kbd>2</kbd><span>Sprint Board</span></div>
+          <div class="shortcut-row"><kbd>3</kbd><span>Scheduler</span></div>
+          <div class="shortcut-row"><kbd>4</kbd><span>Network</span></div>
+          <div class="shortcut-row"><kbd>5</kbd><span>Knowledge Base</span></div>
+        </div>
+        <div class="shortcut-section">
+          <h3>Actions</h3>
+          <div class="shortcut-row"><kbd>n</kbd><span>New task (Sprint Board)</span></div>
+          <div class="shortcut-row"><kbd>/</kbd><span>Focus search</span></div>
+          <div class="shortcut-row"><kbd>?</kbd><span>Toggle this overlay</span></div>
+          <div class="shortcut-row"><kbd>Esc</kbd><span>Close modal/overlay</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Toast Container ═══ -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- ═══ Scripts ═══ -->
+  <script nonce="{{NONCE}}" src="/vendor/d3.v7.min.js"></script>
+  <script nonce="{{NONCE}}" src="/js/ui.js"></script>
+  <script nonce="{{NONCE}}" type="module" src="/js/app.js"></script>
+</body>
+</html>

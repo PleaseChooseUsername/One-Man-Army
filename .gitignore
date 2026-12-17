@@ -1,0 +1,53 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.age
+.age-key.txt
+*.pem
+*.key
+
+# OpenClaw state and configuration
+.openclaw/
+openclaw.json
+
+# Personal content of a workspace used inside this clone.
+# The templates that ship with the repository stay tracked.
+/workspace/MEMORY.md
+/workspace/memory/**
+/workspace/vault/**
+/workspace/projects/**
+/workspace/entities/**
+/workspace/team/standups/**
+/workspace/team/shared/briefs/**
+/workspace/team/shared/handoffs/**
+!/workspace/**/
+!/workspace/**/.gitkeep
+
+# Databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.lance/
+lancedb/
+
+# Dashboard data (accounts, tasks, pinned documents)
+/dashboard/sanctum/data/
+
+# Node
+node_modules/
+coverage/
+
+# Logs and backups
+*.log
+openclaw-backup-*.tar.gz
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

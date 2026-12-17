@@ -1,0 +1,68 @@
+{
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "anthropic/claude-opus-5-5",
+        "fallbacks": ["anthropic/claude-sonnet-5-5"]
+      },
+      "maxConcurrent": 4,
+      "subagents": {
+        "maxConcurrent": 8,
+        "maxSpawnDepth": 2
+      }
+    }
+  },
+
+  "memory": {
+    "search": {
+      "provider": "ollama",
+      "model": "nomic-embed-text",
+      "remote": { "baseUrl": "http://localhost:11434" },
+      "fallback": "none"
+    }
+  },
+
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "botToken": "${TELEGRAM_BOT_TOKEN}",
+      "dmPolicy": "pairing",
+      "groupPolicy": "allowlist",
+      "streaming": { "mode": "partial" },
+      "groups": {
+        "*": { "requireMention": true }
+      }
+    }
+  },
+
+  "tools": {
+    "profile": "full",
+    "exec": { "mode": "ask" },
+    "web": {
+      "search": { "enabled": true },
+      "fetch": { "enabled": true }
+    },
+    "media": {
+      "audio": { "enabled": true }
+    }
+  },
+
+  "tts": {
+    "auto": "inbound",
+    "provider": "microsoft",
+    "providers": {
+      "microsoft": { "speakerVoice": "en-US-AvaMultilingualNeural" }
+    },
+    "maxTextLength": 1500
+  },
+
+  "gateway": {
+    "port": 18789,
+    "mode": "local",
+    "bind": "loopback",
+    "auth": {
+      "mode": "token",
+      "token": "${OPENCLAW_GATEWAY_TOKEN}"
+    }
+  }
+}

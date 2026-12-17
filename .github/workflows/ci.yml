@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [24]
+        include:
+          - os: ubuntu-latest
+            node: 22
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: dashboard/sanctum
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: dashboard/sanctum/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --audit-level=high
+        if: matrix.os == 'ubuntu-latest'
+
+  scripts:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: ShellCheck
+        if: matrix.os == 'ubuntu-latest'
+        run: shellcheck setup.sh scripts/*.sh dashboard/sanctum/install.sh
+      - name: Bash syntax
+        run: for f in setup.sh scripts/*.sh dashboard/sanctum/install.sh; do /bin/bash -n "$f"; done
+      - name: Set up a workspace
+        run: |
+          printf '%s\n' 'R&D / Co | "x"' "O'Brien" Europe/London acme.example '' '' '' '' '' '' y '' "$RUNNER_TEMP/ws" | /bin/bash ./setup.sh
+          grep -q 'R&D / Co' "$RUNNER_TEMP/ws/SOUL.md"
+          test -f "$RUNNER_TEMP/ws/agents/health-advisor.md"
+          if grep -rE '\{\{[A-Z_]+\}\}' "$RUNNER_TEMP/ws"; then echo "Placeholders left"; exit 1; fi
